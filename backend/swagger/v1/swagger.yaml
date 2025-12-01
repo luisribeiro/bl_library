@@ -1,0 +1,622 @@
+openapi: 3.0.1
+info:
+  title: Library Management API
+  version: v1
+  description: |
+    API for managing the Hogwarts Library - books, borrowings, and users.
+
+    ## Authentication
+    This API uses JWT Bearer tokens for authentication. Include the token in the Authorization header:
+    ```
+    Authorization: Bearer <your_token>
+    ```
+
+    ## Roles
+    - **Member**: Can browse books, borrow and view their own borrowings
+    - **Librarian**: Full access - manage books, process returns, view all borrowings, access dashboard
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+
+paths:
+  /api/v1/health:
+    get:
+      summary: Health check
+      tags:
+        - Health
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                  version:
+                    type: string
+                  database:
+                    type: string
+
+  /api/v1/auth/signup:
+    post:
+      summary: Register a new user
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                    password:
+                      type: string
+                    name:
+                      type: string
+                  required: [email, password, name]
+      responses:
+        '201':
+          description: User created successfully
+        '422':
+          description: Validation error
+
+  /api/v1/auth/login:
+    post:
+      summary: Login user
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                    password:
+                      type: string
+                  required: [email, password]
+      responses:
+        '200':
+          description: Login successful
+          headers:
+            Authorization:
+              schema:
+                type: string
+              description: JWT token
+        '401':
+          description: Invalid credentials
+
+  /api/v1/auth/logout:
+    delete:
+      summary: Logout user
+      tags:
+        - Authentication
+      security:
+        - bearer_auth: []
+      responses:
+        '200':
+          description: Logout successful
+
+  /api/v1/books:
+    get:
+      summary: List all books
+      description: List all books ordered by title. Optionally filter by search query (title, author, or genre).
+      tags:
+        - Books
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search query (title, author, or genre)
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of books
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Book'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+
+    post:
+      summary: Create a new book
+      description: Only librarians can create books
+      tags:
+        - Books
+      security:
+        - bearer_auth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                book:
+                  $ref: '#/components/schemas/BookInput'
+      responses:
+        '201':
+          description: Book created
+        '403':
+          description: Unauthorized (not a librarian)
+        '422':
+          description: Validation error
+
+  /api/v1/books/{id}:
+    get:
+      summary: Get a book
+      tags:
+        - Books
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Book found
+        '404':
+          description: Book not found
+
+    put:
+      summary: Update a book
+      description: Only librarians can update books
+      tags:
+        - Books
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                book:
+                  $ref: '#/components/schemas/BookInput'
+      responses:
+        '200':
+          description: Book updated
+        '403':
+          description: Unauthorized
+        '404':
+          description: Book not found
+
+    delete:
+      summary: Delete a book
+      description: Only librarians can delete books
+      tags:
+        - Books
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Book deleted
+        '403':
+          description: Unauthorized
+        '404':
+          description: Book not found
+
+  /api/v1/borrowings:
+    get:
+      summary: List borrowings
+      description: |
+        Returns borrowings based on user role:
+        - **Librarian**: All borrowings (can filter by status)
+        - **Member**: Only their own borrowings
+
+        Members see borrowings ordered by: active first (by due date ascending), then returned (by return date descending).
+      tags:
+        - Borrowings
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, overdue, returned]
+          description: Filter by borrowing status
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of borrowings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Borrowing'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+
+    post:
+      summary: Borrow a book
+      description: Members can borrow available books
+      tags:
+        - Borrowings
+      security:
+        - bearer_auth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                borrowing:
+                  type: object
+                  properties:
+                    book_id:
+                      type: integer
+                  required: [book_id]
+      responses:
+        '201':
+          description: Book borrowed
+        '422':
+          description: Book not available or already borrowed
+
+  /api/v1/borrowings/{id}/return:
+    patch:
+      summary: Return a book
+      description: Only librarians can process returns
+      tags:
+        - Borrowings
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Book returned
+        '403':
+          description: Unauthorized (not a librarian)
+        '404':
+          description: Borrowing not found
+
+  /api/v1/users:
+    get:
+      summary: List all users
+      description: List all users with pagination. Only librarians can access this endpoint.
+      tags:
+        - Users
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+                  meta:
+                    $ref: '#/components/schemas/Pagination'
+        '403':
+          description: Unauthorized (not a librarian)
+
+  /api/v1/users/{id}:
+    get:
+      summary: Get a user
+      description: Get user details by ID. Only librarians can access this endpoint.
+      tags:
+        - Users
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '403':
+          description: Unauthorized (not a librarian)
+        '404':
+          description: User not found
+
+    patch:
+      summary: Update a user
+      description: Update user information (name, email, and role). Only librarians can update users.
+      tags:
+        - Users
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                    name:
+                      type: string
+                    role:
+                      type: string
+                      enum: [member, librarian]
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '403':
+          description: Unauthorized (not a librarian)
+        '404':
+          description: User not found
+        '422':
+          description: Validation error
+
+    delete:
+      summary: Delete a user
+      description: Delete a user. Only librarians can delete users.
+      tags:
+        - Users
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: User deleted
+        '403':
+          description: Unauthorized (not a librarian)
+        '404':
+          description: User not found
+
+  /api/v1/dashboard:
+    get:
+      summary: Get librarian dashboard
+      description: |
+        Returns aggregated metrics for librarians only.
+
+        **Note**: Members should use `GET /api/v1/borrowings` to view their borrowings.
+      tags:
+        - Dashboard
+      security:
+        - bearer_auth: []
+      responses:
+        '200':
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                        example: librarian_dashboard
+                      attributes:
+                        type: object
+                        properties:
+                          total_books:
+                            type: integer
+                            description: Total number of books in the library
+                          total_borrowed:
+                            type: integer
+                            description: Number of books currently borrowed
+                          due_today_count:
+                            type: integer
+                            description: Number of borrowings due today
+                          overdue_count:
+                            type: integer
+                            description: Number of overdue borrowings
+        '403':
+          description: Unauthorized (not a librarian)
+
+components:
+  securitySchemes:
+    bearer_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Book:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        author:
+          type: string
+        genre:
+          type: string
+        isbn:
+          type: string
+        total_copies:
+          type: integer
+        available_copies:
+          type: integer
+        available:
+          type: boolean
+
+    BookInput:
+      type: object
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        genre:
+          type: string
+        isbn:
+          type: string
+        total_copies:
+          type: integer
+      required: [title, author, genre, isbn]
+
+    Borrowing:
+      type: object
+      properties:
+        id:
+          type: integer
+        book_id:
+          type: integer
+        book_title:
+          type: string
+        book_author:
+          type: string
+        user:
+          type: object
+          nullable: true
+          description: User info (only included for librarians viewing all borrowings)
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            email:
+              type: string
+        borrowed_at:
+          type: string
+          format: date-time
+        due_date:
+          type: string
+          format: date-time
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+        active:
+          type: boolean
+        overdue:
+          type: boolean
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum: [member, librarian]
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        page:
+          type: integer
+        per_page:
+          type: integer
+        total_pages:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string

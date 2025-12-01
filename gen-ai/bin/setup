@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+require 'fileutils'
+
+FileUtils.chdir __dir__ do
+  system 'bin/rails db:create'
+  system 'bin/rails db:migrate'
+  system 'bin/rails db:seed'
+end
+

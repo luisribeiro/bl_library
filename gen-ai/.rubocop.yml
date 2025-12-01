@@ -1,0 +1,52 @@
+plugins:
+  - rubocop-rails
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.3
+  Exclude:
+    - 'db/**/*'
+    - 'bin/**/*'
+    - 'config/**/*'
+    - 'vendor/**/*'
+    - 'node_modules/**/*'
+    - 'tmp/**/*'
+    - 'spec/requests/**/*'
+
+Style/Documentation:
+  Enabled: false
+
+Metrics/BlockLength:
+  Exclude:
+    - 'spec/**/*'
+    - 'config/routes.rb'
+
+Layout/LineLength:
+  Max: 120
+
+RSpec/MultipleExpectations:
+  Max: 3
+
+RSpec/ExampleLength:
+  Max: 15
+
+RSpec/EmptyExampleGroup:
+  Exclude:
+    - 'spec/requests/**/*'
+
+Rails/DynamicFindBy:
+  Exclude:
+    - 'app/infrastructure/**/*'
+    - 'app/application/**/*'
+    - 'app/controllers/**/*'
+    - 'spec/**/*'
+
+Metrics/ParameterLists:
+  Exclude:
+    - 'app/domain/**/*'
+
+Rails/Exit:
+  Exclude:
+    - 'spec/rails_helper.rb'
+

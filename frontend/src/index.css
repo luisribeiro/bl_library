@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Crimson Text', Georgia, 'Times New Roman', serif;
+  --font-display: 'Cinzel', 'Times New Roman', serif;
+  --font-mono: 'Fira Code', 'Courier New', monospace;
+
+  --color-hg-gold: #d4a636;
+  --color-hg-gold-light: #e8c464;
+  --color-hg-gold-dark: #b8922e;
+  --color-hg-burgundy: #740001;
+  --color-hg-burgundy-light: #9a0002;
+  --color-hg-burgundy-dark: #520001;
+  --color-hg-dark: #1a1a2e;
+  --color-hg-dark-light: #2d2d44;
+  --color-hg-dark-darker: #0f0f1a;
+  --color-hg-parchment: #f5e6c8;
+  --color-hg-parchment-light: #faf3e3;
+  --color-hg-parchment-dark: #e8d4a8;
+  --color-gr-red: #740001;
+  --color-gr-gold: #d4a636;
+  --color-sl-green: #1a472a;
+  --color-sl-silver: #aaaaaa;
+  --color-rc-blue: #0e1a40;
+  --color-rc-bronze: #946b2d;
+  --color-hp-yellow: #ecb939;
+  --color-hp-black: #372e29;
+
+  --shadow-magical: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-hg-dark);
+  color: var(--color-hg-parchment);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-hg-gold);
+}
+
+a {
+  color: var(--color-hg-gold);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--color-hg-gold-light);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-hg-dark-darker);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-hg-gold-dark);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-hg-gold);
+}
+
+::selection {
+  background-color: var(--color-hg-gold);
+  color: var(--color-hg-dark);
+}

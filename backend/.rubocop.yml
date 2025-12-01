@@ -1,0 +1,90 @@
+require:
+  - rubocop-rails
+  - rubocop-rspec
+  - rubocop-performance
+
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.3
+  SuggestExtensions: false
+  Exclude:
+    - "db/schema.rb"
+    - "db/migrate/*"
+    - "bin/*"
+    - "vendor/**/*"
+    - "node_modules/**/*"
+    - "tmp/**/*"
+    - "log/**/*"
+
+Style/Documentation:
+  Enabled: false
+
+Style/FrozenStringLiteralComment:
+  Enabled: false
+
+Metrics/BlockLength:
+  Exclude:
+    - "spec/**/*"
+    - "config/routes.rb"
+    - "config/environments/*.rb"
+    - "config/initializers/*.rb"
+
+RSpec/MultipleExpectations:
+  Max: 6
+
+RSpec/ExampleLength:
+  Max: 20
+
+RSpec/NestedGroups:
+  Max: 4
+
+Rails/SkipsModelValidations:
+  Enabled: false
+
+Layout/LineLength:
+  Max: 120
+
+Metrics/MethodLength:
+  Max: 20
+
+Metrics/AbcSize:
+  Max: 30
+
+Metrics/CyclomaticComplexity:
+  Max: 12
+
+Metrics/PerceivedComplexity:
+  Max: 12
+
+Metrics/ClassLength:
+  Max: 100
+  Exclude:
+    - "app/infrastructure/repositories/*.rb"
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 10
+
+Rails/Exit:
+  Exclude:
+    - 'spec/rails_helper.rb'
+
+RSpec/LetSetup:
+  Enabled: false
+
+RSpec/IndexedLet:
+  Enabled: false
+
+Rails/DynamicFindBy:
+  Exclude:
+    - "spec/**/*"
+
+Naming/PredicateMethod:
+  Exclude:
+    - "spec/**/*"
+
+Rails/HttpStatusNameConsistency:
+  Enabled: false
+
+Rails/StrongParametersExpect:
+  Enabled: false
+
